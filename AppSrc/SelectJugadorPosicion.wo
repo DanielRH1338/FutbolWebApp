@@ -6,8 +6,12 @@ Use cWebView.pkg
 Use cWebList.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
+<<<<<<< Updated upstream
 Use cWebColumnButton.pkg
 Use cWebColumn.pkg
+=======
+Use cWebDragDropHelper.pkg
+>>>>>>> Stashed changes
 Use ZoomJugadorPosicion.wo
 
 Use cligaDataDictionary.dd
@@ -43,8 +47,64 @@ Object oSelectJugadorPosicion is a cWebView
         Set DDO_Server To oposicion_DD
     End_Object 
 
+<<<<<<< Updated upstream
     Set Main_DD To ojugadorposicion_DD
     Set Server  To ojugadorposicion_DD
+=======
+    Set Main_DD to ojugadorposicion_DD
+    Set Server  to ojugadorposicion_DD
+    
+    //Lógica compartida por los botones y por el drag and drop
+    Procedure AnadirPosicion String sRowId
+        Integer iJugadorID iPosicionID
+        Boolean bYaExiste
+        RowID riPosicion
+        
+        Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+        If (iJugadorID <= 0 or sRowId = "") Begin
+            Send ShowInfoBox "Selecciona primero una posición de la lista de la izquierda." "Posiciones"
+            Procedure_Return
+        End
+
+        Move (DeserializeRowId(sRowId)) to riPosicion
+        Send Clear of ojugadorposicion_DD
+        Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
+        Move posicion.ID to iPosicionID
+
+        // Comprobar duplicado
+        Move False to bYaExiste
+        Clear jugadorposicion
+        Find GT jugadorposicion by Index.1
+        While (Found)
+            If (jugadorposicion.JugadorID = iJugadorID and jugadorposicion.PosicionID = iPosicionID) Begin
+                Move True to bYaExiste
+            End
+            Find GT jugadorposicion by Index.1
+        Loop
+
+        If (bYaExiste) Begin
+            Send ShowInfoBox "El jugador ya tiene esta posición asignada." "Posición duplicada"
+            Procedure_Return
+        End
+
+        Send Request_Save of ojugadorposicion_DD
+        Send RefreshListFromDD of oPosicionesJugadorList
+    End_Procedure
+
+    Procedure QuitarPosicion String sRowId
+        RowID riRelacion
+
+        If (sRowId = "") Begin
+            Send ShowInfoBox "Selecciona primero una posición del jugador." "Posiciones"
+            Procedure_Return
+        End
+
+        Move (DeserializeRowId(sRowId)) to riRelacion
+        Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riRelacion
+        Send Request_Delete of ojugadorposicion_DD
+        Send RefreshListFromDD of oPosicionesJugadorList
+    End_Procedure
+>>>>>>> Stashed changes
 
 
     Object oList is a cWebList
@@ -153,6 +213,32 @@ Object oSelectJugadorPosicion is a cWebView
 
         End_Object 
     End_Object 
+    
+    
+    // Drag and drop entre las dos listas (debe ir DESPUÉS de las listas)
+    Object oDragDropHelper is a cWebDragDropHelper
+        Send RegisterDragSource oPosicionesTotalesList C_WebDragListRow
+        Send RegisterDragSource oPosicionesJugadorList C_WebDragListRow
+
+        Send RegisterDropTarget oPosicionesTotalesList C_WebDropOnControl
+        Send RegisterDropTarget oPosicionesJugadorList C_WebDropOnControl
+
+        Procedure OnDrop Handle hoDragSource Handle hoDropTarget WebDropPosition eDropPosition
+            tWebListDragData listDragData
+
+            Get DragData of hoDragSource to listDragData
+
+            // Totales -> Jugador: añadir
+            If (hoDragSource = oPosicionesTotalesList and hoDropTarget = oPosicionesJugadorList) Begin
+                Send AnadirPosicion listDragData.data.sRowId
+            End
+
+            // Jugador -> Totales: quitar
+            If (hoDragSource = oPosicionesJugadorList and hoDropTarget = oPosicionesTotalesList) Begin
+                Send QuitarPosicion listDragData.data.sRowId
+            End
+        End_Procedure
+    End_Object
 
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
         WebSet pbRender of oNewButton to True
