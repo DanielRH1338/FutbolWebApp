@@ -9,6 +9,9 @@ Use cWebMenuItem.pkg
 Use cWebColumnButton.pkg
 Use cWebColumn.pkg
 Use ZoomJugador.wo
+Use cWebGroup.pkg
+Use cWebCombo.pkg
+Use cWebButton.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -30,11 +33,169 @@ Object oSelectJugador is a cWebView
     End_Object 
 
     Object ojugador_DD is a cjugadorDataDictionary
-        Set DDO_Server To oequipo_DD
-    End_Object 
+        Set DDO_Server to oequipo_DD
 
-    Set Main_DD To ojugador_DD
-    Set Server  To ojugador_DD
+        Property String  psFiltroNac ""
+        Property Integer piFiltroEquipo 0
+        Property Integer piFiltroLiga 0
+        Property String psEquiposLiga ""
+        
+        Procedure CargarEquiposLiga Integer iLiga
+            String sLista
+
+            Move "," to sLista
+            Clear equipo
+            Find GT equipo by Index.1
+            While (Found)
+                If (equipo.LigaID = iLiga) Begin
+                    Move (sLista + String(equipo.ID) + ",") to sLista
+                End
+                Find GT equipo by Index.1
+            Loop
+            Set psEquiposLiga to sLista
+        End_Procedure
+
+        Procedure OnConstrain
+            String sNac
+            Integer iEquipo iLiga
+
+            Forward Send OnConstrain
+
+            Get psFiltroNac to sNac
+            Get piFiltroEquipo to iEquipo
+            Get piFiltroLiga to iLiga
+
+            If (sNac <> "") Begin
+                Constrain jugador.Nacionalidad eq sNac
+            End
+            If (iEquipo <> 0) Begin
+                Constrain jugador.EquipoID eq iEquipo
+            End
+            If (iLiga <> 0) Begin
+                Constrain jugador as (Pos(("," + String(jugador.EquipoID) + ","), psEquiposLiga(Self)) > 0)
+            End
+        End_Procedure
+    End_Object
+
+    Set Main_DD to ojugador_DD
+    Set Server  to ojugador_DD
+    
+    Object oFiltros is a cWebGroup
+        Set psCaption to "Filtros"
+        Set piColumnSpan to 12
+        Set piColumnCount to 12
+        Set pbResponsive to False
+        
+        Object oNacionalidad is a cWebCombo
+            Set psLabel to "Nacionalidad"
+            Set piColumnSpan to 3 
+            Set piColumnIndex to 0
+            
+            Procedure OnFill
+                Forward Send OnFill
+                String[] aNac
+                Integer iTotal i
+                Boolean bExiste
+
+                Send AddComboItem "" " "
+                Clear jugador
+                Find GT jugador by Index.1
+                While (Found)
+                    Move False to bExiste
+                    Move (SizeOfArray(aNac)) to iTotal
+                    For i from 0 to (iTotal - 1)
+                        If (aNac[i] = Trim(jugador.Nacionalidad)) Move True to bExiste
+                    Loop
+                    If (not(bExiste) and Trim(jugador.Nacionalidad) <> "") Begin
+                        Move (Trim(jugador.Nacionalidad)) to aNac[iTotal]
+                    End
+                    Find GT jugador by Index.1
+                Loop
+
+                Move (SortArray(aNac)) to aNac
+                Move (SizeOfArray(aNac)) to iTotal
+                For i from 0 to (iTotal - 1)
+                    Send AddComboItem aNac[i] aNac[i]
+                Loop
+            End_Procedure         
+        End_Object
+        
+        Object oEquipo is a cWebCombo
+            Set psLabel to "Equipo"
+            Set piColumnSpan to 3
+            Set piColumnIndex to 3
+            
+            Procedure OnFill
+                Forward Send OnFill
+                Send AddComboItem "" " "
+                Clear equipo
+                Find GT equipo by Index.1
+                While (Found)
+                    Send AddComboItem equipo.ID equipo.Nombre
+                    Find GT equipo by Index.1
+                Loop
+            End_Procedure
+        End_Object
+        
+        Object oLiga is a cWebCombo
+            Set psLabel to "Liga"
+            Set piColumnSpan to 3
+            Set piColumnIndex to 6
+            
+            Procedure OnFill
+                Forward Send OnFill
+                Send AddComboItem "" " "
+                Clear liga
+                Find GT liga by Index.1
+                While (Found)
+                    Send AddComboItem liga.ID liga.Nombre
+                    Find GT liga by Index.1
+                Loop
+            End_Procedure
+        End_Object
+
+        Object oFiltrar is a cWebButton
+            Set psCaption to "Filtrar"
+            Set piColumnSpan to 1
+            Set piColumnIndex to 9
+
+            Procedure OnClick
+                String sNac sEquipo sLiga
+
+                WebGet psValue of oNacionalidad to sNac
+                WebGet psValue of oEquipo to sEquipo
+                WebGet psValue of oLiga to sLiga
+
+                Set psFiltroNac of ojugador_DD to sNac
+                Set piFiltroEquipo of ojugador_DD to (Integer(sEquipo))
+                Set piFiltroLiga of ojugador_DD to (Integer(sLiga))
+                Send CargarEquiposLiga of ojugador_DD (Integer(sLiga))
+
+                Send Rebuild_Constraints of ojugador_DD
+                Send RefreshListFromDD of oList
+            End_Procedure
+        End_Object
+
+        Object oQuitarFiltros is a cWebButton
+            Set psCaption to "Quitar Filtros"
+            Set piColumnSpan to 1
+            Set piColumnIndex to 10
+
+            Procedure OnClick
+                //lógica
+                WebSet psValue of oNacionalidad to ""
+                WebSet psValue of oEquipo to ""
+                WebSet psValue of oLiga to ""
+
+                Set psFiltroNac of ojugador_DD to ""
+                Set piFiltroEquipo of ojugador_DD to 0
+                Set piFiltroLiga of ojugador_DD to 0
+
+                Send Rebuild_Constraints of ojugador_DD
+                Send RefreshListFromDD of oList
+            End_Procedure
+        End_Object
+    End_Object
 
 
     Object oList is a cWebList
