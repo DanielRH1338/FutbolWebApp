@@ -136,6 +136,20 @@ Object oDashboard is a cWebView
                 End_Procedure
             End_Object
             
+            Object oSubirArchivos is a CWebHtmlBox
+                Set pbServeronClick to True 
+                Set piColumnSpan to 12
+                Set piColumnIndex to 12
+                Set psCSSClass to "Tile Dark"
+                Set psHtml to '<div class="WebCon_Sizer" data-ServerOnClick="openview"><div Class="Tile_Title">SubirArhivos</div><div class="Tile_Subtitle"></div></div>'
+            
+            
+                WebRegisterPath ntNavigateForwardCustom oSubirFiles
+                
+                Procedure OnClick String sId String sParam
+                    Send NavigatePath
+                End_Procedure
+             End_Object
             
         End_Object  
     End_Object

@@ -1,0 +1,149 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+    
+    Set piMaxWidth to 700
+    Set piColumnCount to 12  
+    Set psCaption to "SubirFiles"
+    
+    Function ArchivoExiste String sRuta Returns Boolean
+        Boolean bExiste
+        
+        File_Exist sRuta bExiste
+        
+        Function_Return bExiste
+    End_Function
+
+    Object oBlanco is a cWebGroup
+        Set psCaption to "Zona de aterrizaje: BLANCO"
+        Set piColumnSpan to 12
+        Set piColumnCount to 12
+    End_Object
+    
+    Object oNegro is a cWebGroup
+        Set psCaption to "Zona de aterrizaje: NEGRO"
+        Set piColumnSpan to 12
+        Set piColumnCount to 12
+    End_Object
+    
+    Object oButton is a cWebGroup
+        Set psCaption to "Zona de aterrizaje: BOTÓN"
+        Set piColumnSpan to 12
+        Set piColumnCount to 12
+        
+        Object oUploadBlanco is a cWebFileUploadButton
+            Set psCaption to "Subida de fichero(s)"
+            Set piColumnSpan to 12
+            Set pbMultiFile to False
+            
+                //Aquí meto la lógica
+            Function OnFileUpload String sFileName Integer iBytes String sMime Returns String
+                String sPath
+                String sFolder
+                Boolean bExiste
+                
+                If (Lowercase(Right(sFileName, 4)) <> ".txt")Begin
+                    Send ShowInfoBox "Solo se permiten archivos .txt" "Error"
+                    Function_Return ""
+                End
+                
+                Move "C:\DataFlex Projects\FutbolWebApp\aBlanco" to sFolder
+                
+                Move (sFolder + "\" + sFileName) to sPath
+                
+                Get ArchivoExiste of oSubirFiles sPath to bExiste
+                
+                If (bExiste) Begin
+                    Send ShowInfoBox "Error: Este archivo ya existe en la carpeta blanco." "Error"
+                    Function_Return ""
+                End
+                
+                Function_Return sPath
+                
+            End_Function
+
+        End_Object
+    End_Object
+    
+    Object oFileDropHelper is a cWebDragDropFileHelper
+        
+    Set pbMultiFile to True 
+    
+    Send RegisterDropTarget oBlanco C_WebDropOnControl
+    Send RegisterDropTarget oNegro C_WebDropOnControl
+    
+    Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+        String sPath
+        String sFolder
+        Boolean bExiste
+        
+        If (Lowercase(Right(sFileName, 4)) <> ".txt")Begin
+            Send ShowInfoBox "Solo se permiten archivos .txt" "Error"
+            Function_Return ""
+        End
+        
+        If (hoDropTarget = oBlanco) Begin
+            Move "C:\DataFlex Projects\FutbolWebApp\aBlanco" to sFolder
+        End
+        Else If (hoDropTarget = oNegro) Begin
+            Move "C:\DataFlex Projects\FutbolWebApp\aNegro" to sFolder
+        End
+        Else Begin 
+            Function_Return ""
+        End
+        
+        Move (sFolder + "\" + sFileName) to sPath
+        
+        Get ArchivoExiste of oSubirFiles sPath to bExiste
+        
+        If (bExiste) Begin
+            Send ShowInfoBox "Error: Este archivo ya existe en la carpeta de destino" "Error"
+            Function_Return ""
+        End
+        
+        Function_Return sPath
+    End_Function
+    
+    Send RegisterUploadFolder of ghoWebResourceManager ;
+        "C:\DataFlex Projects\FutbolWebApp\aBlanco"
+        
+    Send RegisterUploadFolder of ghoWebResourceManager ;
+        "C:\DataFlex Projects\FutbolWebApp\aNegro"
+        
+    End_Object
+    
+    // Add code to customize your Select View based on how it was invoked.
+    // Use NavigateData to determine the context this view will be used in.
+    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+
+        // if this view is being used in multiple contexts, you may need a block of code
+        // like this to handle customizations. This would include hiding rows and buttons
+        // (WebSet pbRender) and changing the values of various captions.
+        Case Begin
+            Case (NavigateData.eNavigateType=nfFromParent)
+                // If from parent, this is a constrained drill down.
+                // If needed you could check NavigateData.iTable to determine the constraining parent.
+                Case Break
+                
+            Case (NavigateData.eNavigateType=nfFromChild)
+                // If from child, this is a probably a parent lookup from a Zoom
+                Case Break
+                
+            Case (NavigateData.eNavigateType=nfFromMain)
+                // If from main, this is a propbably a main file lookup from a Zoom.
+                // This is not used often with the drilldown style
+                Case Break
+                
+            Case Else // must be nfUndefined
+                // This may be the start of a drilldown query or some kind ofcustom query.
+                // You may want to check NavigateData.NamedValues.
+                  
+        Case End
+        
+    End_Procedure
+
+End_Object
